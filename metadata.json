@@ -1,0 +1,6 @@
+{
+  "name": "SafeRide Transit",
+  "description": "QR-based school bus student attendance tracking with instant parent notifications, offline sync, and role-based fleet administration.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

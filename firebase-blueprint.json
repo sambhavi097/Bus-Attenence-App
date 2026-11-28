@@ -1,0 +1,611 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile and assigned transit role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "attendant", "parent"]
+        },
+        "assignedBusId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "assignedBusId", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator access record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "BusRoute": {
+      "title": "BusRoute",
+      "description": "School bus vehicle, route, driver, and bus attendant details.",
+      "type": "object",
+      "properties": {
+        "busId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "routeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "routeStops": {
+          "type": "array",
+          "description": "Ordered list of bus stops along the route (max 15)."
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "driverPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "attendantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "attendantEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "capacity": {
+          "type": "integer"
+        },
+        "plateNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "busId",
+        "busNumber",
+        "routeName",
+        "routeStops",
+        "driverName",
+        "driverPhone",
+        "attendantName",
+        "attendantEmail",
+        "capacity",
+        "plateNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student with unique QR identity, parent contact, and assigned bus.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "parentEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "busId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "routeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "pickupStop": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "attendantEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "qrToken": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 160
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "rollNumber",
+        "fullName",
+        "photoUrl",
+        "className",
+        "section",
+        "schoolName",
+        "parentName",
+        "parentPhone",
+        "parentEmail",
+        "busId",
+        "busNumber",
+        "routeName",
+        "pickupStop",
+        "attendantEmail",
+        "qrToken",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Separate boarding or drop-off attendance scan record keyed deterministically by date, student, and scanType.",
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "scanType": {
+          "type": "string",
+          "enum": ["boarding", "dropoff"]
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rollNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "classSection": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "busId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "routeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "parentEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "attendantEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "scannedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "scannedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scannedAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "syncStatus": {
+          "type": "string",
+          "enum": ["synced", "offline_synced"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordId",
+        "dateKey",
+        "scanType",
+        "studentId",
+        "rollNumber",
+        "studentName",
+        "classSection",
+        "photoUrl",
+        "busId",
+        "busNumber",
+        "routeName",
+        "parentName",
+        "parentPhone",
+        "parentEmail",
+        "attendantEmail",
+        "scannedByUid",
+        "scannedByName",
+        "scannedAtIso",
+        "syncStatus",
+        "createdAt"
+      ]
+    },
+    "ParentNotification": {
+      "title": "ParentNotification",
+      "description": "Automatic parent boarding or exit notification.",
+      "type": "object",
+      "properties": {
+        "notificationId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "busId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "scanType": {
+          "type": "string",
+          "enum": ["boarding", "dropoff"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentPhone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "parentEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "attendantEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "eventTimeLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "deliveryChannel": {
+          "type": "string",
+          "enum": ["fcm_push", "sms_gateway", "in_app"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "notificationId",
+        "studentId",
+        "studentName",
+        "busId",
+        "busNumber",
+        "scanType",
+        "message",
+        "parentName",
+        "parentPhone",
+        "parentEmail",
+        "attendantEmail",
+        "dateKey",
+        "eventTimeLabel",
+        "read",
+        "deliveryChannel",
+        "createdAt"
+      ]
+    },
+    "ScanLog": {
+      "title": "ScanLog",
+      "description": "Audit log for successful and unsuccessful QR scan attempts.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "busNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "attendantEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "scannedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "rawPayload": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "scanType": {
+          "type": "string",
+          "enum": ["boarding", "dropoff"]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["success", "duplicate", "invalid_qr", "wrong_bus", "not_boarded"]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "scannedAtIso": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "busId",
+        "busNumber",
+        "attendantEmail",
+        "scannedByUid",
+        "rawPayload",
+        "studentId",
+        "studentName",
+        "scanType",
+        "outcome",
+        "reason",
+        "scannedAtIso",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User accounts and role mappings."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry."
+    },
+    "/buses/{busId}": {
+      "schema": { "$ref": "#/entities/BusRoute" },
+      "description": "School buses and route definitions."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student profiles, QR credentials, and parent/bus bindings."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Separate boarding and drop-off attendance records."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/ParentNotification" },
+      "description": "Parent push/SMS notification records."
+    },
+    "/scanLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ScanLog" },
+      "description": "Bus scanner success and error audit logs."
+    }
+  }
+}

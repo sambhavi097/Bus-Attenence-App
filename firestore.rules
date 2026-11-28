@@ -1,0 +1,412 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Primitives & Role Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.size() <= 200;
+    }
+
+    function userEmail() {
+      return request.auth.token.email;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sambhaviampajalapu@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role', 'assignedBusId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'assignedBusId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isStr(data.email, 3, 200)
+        && isStr(data.displayName, 1, 120)
+        && data.role in ['admin', 'attendant', 'parent']
+        && data.assignedBusId is string && data.assignedBusId.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && isStr(data.email, 3, 200)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBus(data) {
+      return data.keys().hasAll([
+          'busId', 'busNumber', 'routeName', 'routeStops', 'driverName',
+          'driverPhone', 'attendantName', 'attendantEmail', 'capacity',
+          'plateNumber', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'busId', 'busNumber', 'routeName', 'routeStops', 'driverName',
+          'driverPhone', 'attendantName', 'attendantEmail', 'capacity',
+          'plateNumber', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.busId)
+        && isStr(data.busNumber, 2, 32)
+        && isStr(data.routeName, 2, 120)
+        && data.routeStops is list
+        && data.routeStops.size() >= 1
+        && data.routeStops.size() <= 15
+        && isStr(data.routeStops[0], 1, 80)
+        && isStr(data.driverName, 2, 100)
+        && isStr(data.driverPhone, 5, 32)
+        && isStr(data.attendantName, 2, 100)
+        && isStr(data.attendantEmail, 3, 200)
+        && data.capacity is int && data.capacity >= 1 && data.capacity <= 120
+        && isStr(data.plateNumber, 2, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'studentId', 'rollNumber', 'fullName', 'photoUrl', 'className',
+          'section', 'schoolName', 'parentName', 'parentPhone', 'parentEmail',
+          'busId', 'busNumber', 'routeName', 'pickupStop', 'attendantEmail',
+          'qrToken', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'rollNumber', 'fullName', 'photoUrl', 'className',
+          'section', 'schoolName', 'parentName', 'parentPhone', 'parentEmail',
+          'busId', 'busNumber', 'routeName', 'pickupStop', 'attendantEmail',
+          'qrToken', 'active', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.studentId)
+        && isStr(data.rollNumber, 2, 32)
+        && isStr(data.fullName, 2, 120)
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && isStr(data.className, 1, 32)
+        && isStr(data.section, 1, 16)
+        && isStr(data.schoolName, 2, 120)
+        && isStr(data.parentName, 2, 120)
+        && isStr(data.parentPhone, 5, 32)
+        && isStr(data.parentEmail, 3, 200)
+        && isValidId(data.busId)
+        && isStr(data.busNumber, 2, 32)
+        && isStr(data.routeName, 2, 120)
+        && isStr(data.pickupStop, 2, 100)
+        && isStr(data.attendantEmail, 3, 200)
+        && isStr(data.qrToken, 8, 160)
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'recordId', 'dateKey', 'scanType', 'studentId', 'rollNumber',
+          'studentName', 'classSection', 'photoUrl', 'busId', 'busNumber',
+          'routeName', 'parentName', 'parentPhone', 'parentEmail',
+          'attendantEmail', 'scannedByUid', 'scannedByName', 'scannedAtIso',
+          'syncStatus', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recordId', 'dateKey', 'scanType', 'studentId', 'rollNumber',
+          'studentName', 'classSection', 'photoUrl', 'busId', 'busNumber',
+          'routeName', 'parentName', 'parentPhone', 'parentEmail',
+          'attendantEmail', 'scannedByUid', 'scannedByName', 'scannedAtIso',
+          'syncStatus', 'createdAt'
+        ])
+        && isValidId(data.recordId)
+        && isStr(data.dateKey, 10, 10)
+        && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.scanType in ['boarding', 'dropoff']
+        && isValidId(data.studentId)
+        && isStr(data.rollNumber, 2, 32)
+        && isStr(data.studentName, 2, 120)
+        && isStr(data.classSection, 1, 48)
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && isValidId(data.busId)
+        && isStr(data.busNumber, 2, 32)
+        && isStr(data.routeName, 2, 120)
+        && isStr(data.parentName, 2, 120)
+        && isStr(data.parentPhone, 5, 32)
+        && isStr(data.parentEmail, 3, 200)
+        && isStr(data.attendantEmail, 3, 200)
+        && isValidId(data.scannedByUid)
+        && isStr(data.scannedByName, 1, 120)
+        && isStr(data.scannedAtIso, 10, 40)
+        && data.syncStatus in ['synced', 'offline_synced']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'notificationId', 'studentId', 'studentName', 'busId', 'busNumber',
+          'scanType', 'message', 'parentName', 'parentPhone', 'parentEmail',
+          'attendantEmail', 'dateKey', 'eventTimeLabel', 'read',
+          'deliveryChannel', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'notificationId', 'studentId', 'studentName', 'busId', 'busNumber',
+          'scanType', 'message', 'parentName', 'parentPhone', 'parentEmail',
+          'attendantEmail', 'dateKey', 'eventTimeLabel', 'read',
+          'deliveryChannel', 'createdAt'
+        ])
+        && isValidId(data.notificationId)
+        && isValidId(data.studentId)
+        && isStr(data.studentName, 2, 120)
+        && isValidId(data.busId)
+        && isStr(data.busNumber, 2, 32)
+        && data.scanType in ['boarding', 'dropoff']
+        && isStr(data.message, 10, 320)
+        && isStr(data.parentName, 2, 120)
+        && isStr(data.parentPhone, 5, 32)
+        && isStr(data.parentEmail, 3, 200)
+        && isStr(data.attendantEmail, 3, 200)
+        && isStr(data.dateKey, 10, 10)
+        && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isStr(data.eventTimeLabel, 3, 32)
+        && data.read is bool
+        && data.deliveryChannel in ['fcm_push', 'sms_gateway', 'in_app']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidScanLog(data) {
+      return data.keys().hasAll([
+          'logId', 'busId', 'busNumber', 'attendantEmail', 'scannedByUid',
+          'rawPayload', 'studentId', 'studentName', 'scanType', 'outcome',
+          'reason', 'scannedAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId', 'busId', 'busNumber', 'attendantEmail', 'scannedByUid',
+          'rawPayload', 'studentId', 'studentName', 'scanType', 'outcome',
+          'reason', 'scannedAtIso', 'createdAt'
+        ])
+        && isValidId(data.logId)
+        && isValidId(data.busId)
+        && isStr(data.busNumber, 2, 32)
+        && isStr(data.attendantEmail, 3, 200)
+        && isValidId(data.scannedByUid)
+        && isStr(data.rawPayload, 1, 200)
+        && data.studentId is string && data.studentId.size() <= 64
+        && data.studentName is string && data.studentName.size() <= 120
+        && data.scanType in ['boarding', 'dropoff']
+        && data.outcome in ['success', 'duplicate', 'invalid_qr', 'wrong_bus', 'not_boarded']
+        && isStr(data.reason, 2, 240)
+        && isStr(data.scannedAtIso, 10, 40)
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules (Auth -> Static -> Relational evaluation order)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && userId == request.auth.uid
+        && incoming().uid == request.auth.uid
+        && incoming().email == userEmail()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'parent' || isAdmin());
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            userId == request.auth.uid
+            && incoming().role == existing().role
+            && incoming().assignedBusId == existing().assignedBusId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+          || isAdmin()
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(userId);
+    }
+
+    match /buses/{busId} {
+      allow get: if isVerifiedUser() && isValidId(busId)
+        && (existing().attendantEmail == userEmail() || isAdmin());
+      allow list: if isBootstrappedAdmin() || (isVerifiedUser() && resource.data.attendantEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(busId)
+        && isValidBus(incoming())
+        && incoming().busId == busId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(busId)
+        && isValidBus(incoming())
+        && incoming().busId == existing().busId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(busId) && isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isVerifiedUser() && isValidId(studentId)
+        && (existing().attendantEmail == userEmail() || existing().parentEmail == userEmail() || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && resource.data.attendantEmail == userEmail())
+        || (isVerifiedUser() && resource.data.parentEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().studentId == studentId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/buses/$(incoming().busId));
+      allow update: if isVerifiedUser()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().studentId == existing().studentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/buses/$(incoming().busId));
+      allow delete: if isVerifiedUser() && isValidId(studentId) && isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow get: if isVerifiedUser() && isValidId(recordId)
+        && (existing().attendantEmail == userEmail() || existing().parentEmail == userEmail() || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && resource.data.attendantEmail == userEmail())
+        || (isVerifiedUser() && resource.data.parentEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidAttendance(incoming())
+        && incoming().recordId == recordId
+        && incoming().scannedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && exists(/databases/$(database)/documents/buses/$(incoming().busId))
+        && (
+          isAdmin()
+          || get(/databases/$(database)/documents/buses/$(incoming().busId)).data.attendantEmail == userEmail()
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidAttendance(incoming())
+        && incoming().recordId == existing().recordId
+        && incoming().studentId == existing().studentId
+        && incoming().createdAt == existing().createdAt
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(recordId) && isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isVerifiedUser() && isValidId(notificationId)
+        && (existing().attendantEmail == userEmail() || existing().parentEmail == userEmail() || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && resource.data.attendantEmail == userEmail())
+        || (isVerifiedUser() && resource.data.parentEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().notificationId == notificationId
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId))
+        && exists(/databases/$(database)/documents/buses/$(incoming().busId))
+        && (
+          isAdmin()
+          || get(/databases/$(database)/documents/buses/$(incoming().busId)).data.attendantEmail == userEmail()
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().notificationId == existing().notificationId
+        && incoming().studentId == existing().studentId
+        && incoming().busId == existing().busId
+        && incoming().parentEmail == existing().parentEmail
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            existing().parentEmail == userEmail()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          )
+          || isAdmin()
+        );
+      allow delete: if isVerifiedUser() && isValidId(notificationId) && isAdmin();
+    }
+
+    match /scanLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId)
+        && (existing().attendantEmail == userEmail() || isAdmin());
+      allow list: if isBootstrappedAdmin()
+        || (isVerifiedUser() && resource.data.attendantEmail == userEmail());
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidScanLog(incoming())
+        && incoming().logId == logId
+        && incoming().scannedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/buses/$(incoming().busId))
+        && (
+          isAdmin()
+          || get(/databases/$(database)/documents/buses/$(incoming().busId)).data.attendantEmail == userEmail()
+        );
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(logId) && isAdmin();
+    }
+  }
+}
